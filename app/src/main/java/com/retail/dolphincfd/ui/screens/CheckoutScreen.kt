@@ -1,0 +1,399 @@
+package com.retail.dolphincfd.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.retail.dolphincfd.R
+import com.retail.dolphincfd.data.CartItem
+import com.retail.dolphincfd.data.CustomerDisplayDetails
+import java.text.NumberFormat
+import java.util.Locale
+
+@Composable
+fun CheckoutScreen(details: CustomerDisplayDetails) {
+    val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF5F5F5))
+    ) {
+        // Left Section - Product Promotion (2/3 width)
+        Box(
+            modifier = Modifier
+                .weight(1.8f)
+                .fillMaxHeight()
+                .background(Color(0xFFE0E0E0))
+        ) {
+            ProductPromotionSection(details)
+        }
+
+        // Right Section - Checkout Summary (1/3 width)
+        Column(
+            modifier = Modifier
+                .weight(1.2f)
+                .fillMaxHeight()
+                .background(Color.White)
+                .padding(16.dp)
+        ) {
+            // Header with Customer Name and Points
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Customer: ${details.customerInfo?.name ?: "Guest"}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colorResource(id = R.color.color_primary),
+                    fontWeight = FontWeight.Bold
+                )
+                if (details.loyaltyPointsEarned > 0) {
+                    Text(
+                        text = "${details.loyaltyPointsEarned} Points",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colorResource(id = R.color.color_primary),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Items Table
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp)
+                ) {
+                    // Table Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "#",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorResource(id = R.color.color_primary),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(30.dp)
+                        )
+                        // Spacer to align with icon in items (32.dp icon + 8.dp spacing = 40.dp)
+                        Spacer(modifier = Modifier.width(40.dp))
+                        Text(
+                            text = "Items Name",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorResource(id = R.color.color_primary),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "Qty",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorResource(id = R.color.color_primary),
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.width(50.dp)
+                        )
+                        Text(
+                            text = "Price",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorResource(id = R.color.color_primary),
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(70.dp)
+                        )
+                        Text(
+                            text = "Total",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(70.dp)
+                        )
+                    }
+
+                    Divider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                    )
+
+                    // Items List
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        itemsIndexed(details.cartItems) { index, item ->
+                            CartItemTableRow(
+                                index = index + 1,
+                                item = item,
+                                currencyFormat = currencyFormat
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Financial Summary Panel
+            Card(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                ) {
+                    SummaryRow("Subtotal", details.subtotal, currencyFormat)
+
+                    // Show discounts separately
+                    if (details.orderDiscount > 0) {
+                        SummaryRow("Order Discount", -details.orderDiscount, currencyFormat)
+                    }
+                    if (details.cashDiscount > 0) {
+                        SummaryRow("Cash Discount", -details.cashDiscount, currencyFormat)
+                    }
+
+                    if (details.tax > 0) {
+                        SummaryRow("Tax:", details.tax, currencyFormat)
+                    }
+
+                    // Dashed divider
+                    Divider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                    )
+
+                    SummaryRow(
+                        "Total:",
+                        details.total,
+                        currencyFormat,
+                        isTotal = true
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductPromotionSection(details: CustomerDisplayDetails) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        // Promotion Image or Store Logo
+        if (!details.promotionImageUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = details.promotionImageUrl,
+                contentDescription = "Promotion",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else if (!details.storeLogoUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = details.storeLogoUrl,
+                contentDescription = "Store Logo",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            // Default promotion image from drawable resources
+            Image(
+                painter = painterResource(id = R.drawable.bg_image),
+                contentDescription = "Store Promotion",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        // Product description overlay at bottom-left (if first item exists)
+        if (details.cartItems.isNotEmpty()) {
+            val firstItem = details.cartItems.first()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(0.6f)
+                    .padding(24.dp)
+            ) {
+                Column {
+                    Text(
+                        text = firstItem.name,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (firstItem.name.contains(" ")) {
+                        val parts = firstItem.name.split(" ", limit = 2)
+                        if (parts.size > 1) {
+                            Text(
+                                text = parts[1],
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White.copy(alpha = 0.9f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartItemTableRow(
+    index: Int,
+    item: CartItem,
+    currencyFormat: NumberFormat
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Index
+        Text(
+            text = "$index-",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.width(30.dp)
+        )
+
+        // Item Name with Icon
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start
+        ) {
+            // Item Image/Icon
+            if (!item.imageUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = item.imageUrl,
+                    contentDescription = item.name,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            } else {
+                // Placeholder icon (banana icon style - using a colored box)
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFFFFD700).copy(alpha = 0.3f))
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Quantity
+        Text(
+            text = "${item.quantity}",
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(50.dp)
+        )
+
+        // Price
+        Text(
+            text = currencyFormat.format(item.price),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(70.dp)
+        )
+
+        // Total
+        Text(
+            text = currencyFormat.format(item.total),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(70.dp)
+        )
+    }
+}
+
+@Composable
+private fun SummaryRow(
+    label: String,
+    amount: Double,
+    currencyFormat: NumberFormat,
+    isTotal: Boolean = false,
+    isPercentage: Boolean = false
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = if (isTotal) {
+                MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp)
+            } else {
+                MaterialTheme.typography.bodyLarge
+            },
+            fontWeight = if (isTotal) FontWeight.Bold else FontWeight.Normal,
+            color = if (isTotal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = if (isPercentage) {
+                "-${amount.toInt()}%"
+            } else {
+                currencyFormat.format(amount)
+            },
+            style = if (isTotal) {
+                MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp)
+            } else {
+                MaterialTheme.typography.bodyLarge
+            },
+            fontWeight = if (isTotal) FontWeight.Bold else FontWeight.Normal,
+            color = if (isTotal) colorResource(id = R.color.color_primary) else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
