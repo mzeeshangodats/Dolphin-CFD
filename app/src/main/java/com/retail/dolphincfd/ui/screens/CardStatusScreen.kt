@@ -15,9 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.retail.dolphincfd.data.DisplayStatus
+import com.retail.dolphincfd.ui.theme.DolphinCFDTheme
 
 @Composable
 fun CardStatusScreen(status: DisplayStatus) {
@@ -63,6 +65,22 @@ fun CardStatusScreen(status: DisplayStatus) {
                 color = color
             )
         }
+    }
+}
+
+@Preview(showBackground = true, device = "spec:width=1920px,height=1080px,dpi=240")
+@Composable
+private fun CardApprovedScreenPreview() {
+    DolphinCFDTheme {
+        CardStatusScreen(DisplayStatus.CARD_APPROVED_SCREEN)
+    }
+}
+
+@Preview(showBackground = true, device = "spec:width=1920px,height=1080px,dpi=240")
+@Composable
+private fun CardDeclinedScreenPreview() {
+    DolphinCFDTheme {
+        CardStatusScreen(DisplayStatus.CARD_DECLINED_SCREEN)
     }
 }
 

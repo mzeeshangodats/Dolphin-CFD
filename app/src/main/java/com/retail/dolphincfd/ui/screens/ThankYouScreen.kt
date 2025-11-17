@@ -15,8 +15,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.retail.dolphincfd.data.CustomerDisplayDetails
+import com.retail.dolphincfd.data.DisplayStatus
+import com.retail.dolphincfd.ui.theme.DolphinCFDTheme
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -70,6 +73,20 @@ fun ThankYouScreen(details: CustomerDisplayDetails) {
                 style = MaterialTheme.typography.titleMedium
             )
         }
+    }
+}
+
+@Preview(showBackground = true, device = "spec:width=1920px,height=1080px,dpi=240")
+@Composable
+private fun ThankYouScreenPreview() {
+    DolphinCFDTheme {
+        ThankYouScreen(
+            CustomerDisplayDetails(
+                total = 25.90,
+                loyaltyPointsEarned = 25,
+                status = DisplayStatus.THANK_YOU_SCREEN.name
+            )
+        )
     }
 }
 

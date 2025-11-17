@@ -31,12 +31,16 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.retail.dolphincfd.R
 import com.retail.dolphincfd.data.CartItem
 import com.retail.dolphincfd.data.CustomerDisplayDetails
+import com.retail.dolphincfd.data.CustomerInfo
+import com.retail.dolphincfd.data.DisplayStatus
+import com.retail.dolphincfd.ui.theme.DolphinCFDTheme
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -44,29 +48,27 @@ import java.util.Locale
 fun CheckoutScreen(details: CustomerDisplayDetails) {
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
 
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF5F5F5))
-    ) {
-        // Left Section - Product Promotion (2/3 width)
-        Box(
-            modifier = Modifier
-                .weight(1.8f)
-                .fillMaxHeight()
-                .background(Color(0xFFE0E0E0))
-        ) {
-            ProductPromotionSection(details)
-        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Background Image covering entire screen
+        Image(
+            painter = painterResource(id = R.drawable.bg_image),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
 
-        // Right Section - Checkout Summary (1/3 width)
-        Column(
-            modifier = Modifier
-                .weight(1.2f)
-                .fillMaxHeight()
-                .background(Color.White)
-                .padding(16.dp)
+        // Right Section - Checkout Summary (white cart box)
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopEnd
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.35f)
+                    .fillMaxHeight()
+                    .background(Color.White)
+                    .padding(16.dp)
+            ) {
             // Header with Customer Name and Points
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -117,7 +119,7 @@ fun CheckoutScreen(details: CustomerDisplayDetails) {
                         // Spacer to align with icon in items (32.dp icon + 8.dp spacing = 40.dp)
                         Spacer(modifier = Modifier.width(40.dp))
                         Text(
-                            text = "Items Name",
+                            text = "Items",
                             style = MaterialTheme.typography.labelMedium,
                             color = colorResource(id = R.color.color_primary),
                             fontWeight = FontWeight.Bold,
@@ -141,6 +143,7 @@ fun CheckoutScreen(details: CustomerDisplayDetails) {
                         )
                         Text(
                             text = "Total",
+                            color = colorResource(id = R.color.color_primary),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.End,
@@ -211,6 +214,7 @@ fun CheckoutScreen(details: CustomerDisplayDetails) {
                     )
                 }
             }
+            }
         }
     }
 }
@@ -218,62 +222,47 @@ fun CheckoutScreen(details: CustomerDisplayDetails) {
 @Composable
 private fun ProductPromotionSection(details: CustomerDisplayDetails) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White),
         contentAlignment = Alignment.Center
     ) {
-        // Promotion Image or Store Logo
-        if (!details.promotionImageUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = details.promotionImageUrl,
-                contentDescription = "Promotion",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else if (!details.storeLogoUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = details.storeLogoUrl,
-                contentDescription = "Store Logo",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            // Default promotion image from drawable resources
-            Image(
-                painter = painterResource(id = R.drawable.bg_image),
-                contentDescription = "Store Promotion",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
-
-        // Product description overlay at bottom-left (if first item exists)
-        if (details.cartItems.isNotEmpty()) {
-            val firstItem = details.cartItems.first()
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth(0.6f)
-                    .padding(24.dp)
-            ) {
-                Column {
-                    Text(
-                        text = firstItem.name,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (firstItem.name.contains(" ")) {
-                        val parts = firstItem.name.split(" ", limit = 2)
-                        if (parts.size > 1) {
-                            Text(
-                                text = parts[1],
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = Color.White.copy(alpha = 0.9f)
-                            )
-                        }
-                    }
-                }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(48.dp)
+        ) {
+            // Store Logo
+            if (!details.storeLogoUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = details.storeLogoUrl,
+                    contentDescription = "Store Logo",
+                    modifier = Modifier
+                        .fillMaxWidth(0.6f)
+                        .height(200.dp),
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                // Default logo placeholder
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = "Store Logo",
+                    modifier = Modifier
+                        .fillMaxWidth(0.6f)
+                        .height(200.dp),
+                    contentScale = ContentScale.Fit
+                )
             }
+            
+            Spacer(modifier = Modifier.height(32.dp))
+            
+            // DOLPHIN POS Text
+            Text(
+                text = "Dolphin POS",
+                style = MaterialTheme.typography.displayMedium,
+                color = colorResource(id = R.color.logo_colour),
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -357,6 +346,31 @@ private fun CartItemTableRow(
     }
 }
 
+@Preview(showBackground = true, device = "spec:width=1920px,height=1080px,dpi=240")
+@Composable
+private fun CheckoutScreenPreview() {
+    DolphinCFDTheme {
+        CheckoutScreen(
+            CustomerDisplayDetails(
+                cartItems = listOf(
+                    CartItem("Premium Coffee", 2, 4.50, 9.00, imageUrl = null),
+                    CartItem("Turkey Sandwich", 1, 8.99, 8.99, imageUrl = null),
+                    CartItem("Chocolate Cake", 1, 5.99, 5.99, imageUrl = null)
+                ),
+                subtotal = 23.98,
+                tax = 1.92,
+                discount = 0.0,
+                orderDiscount = 0.0,
+                cashDiscount = 0.0,
+                total = 25.90,
+                customerInfo = CustomerInfo(name = "John Doe"),
+                status = DisplayStatus.CHECKOUT_SCREEN.name,
+                loyaltyPointsEarned = 25
+            )
+        )
+    }
+}
+
 @Composable
 private fun SummaryRow(
     label: String,
@@ -379,7 +393,7 @@ private fun SummaryRow(
                 MaterialTheme.typography.bodyLarge
             },
             fontWeight = if (isTotal) FontWeight.Bold else FontWeight.Normal,
-            color = if (isTotal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            color = if (isTotal) colorResource(id = R.color.color_primary) else MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = if (isPercentage) {

@@ -58,6 +58,7 @@ dependencies {
     
     // WebSocket
     implementation(libs.okhttp)
+    implementation("org.java-websocket:Java-WebSocket:1.5.6")
     
     // Image loading
     implementation(libs.coil.compose)

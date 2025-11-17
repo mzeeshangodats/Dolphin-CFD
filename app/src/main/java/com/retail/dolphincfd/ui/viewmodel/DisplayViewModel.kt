@@ -7,11 +7,13 @@ import com.retail.dolphincfd.data.ConfigRepository
 import com.retail.dolphincfd.data.ConnectionStatus
 import com.retail.dolphincfd.data.CustomerDisplayDetails
 import com.retail.dolphincfd.network.WebSocketService
+import com.retail.dolphincfd.network.WebSocketServerService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -19,65 +21,93 @@ class DisplayViewModel(application: Application) : AndroidViewModel(application)
     private val configRepository = ConfigRepository(application)
     private val webSocketService = WebSocketService()
     
+    // WebSocket server that runs on the CFD device (port 8080)
+    private val webSocketServer = WebSocketServerService { details ->
+        // When POS sends data to the server, update display details
+        webSocketService.setDisplayDetails(details)
+    }
+    
     val demoMode: StateFlow<Boolean> = configRepository.demoMode.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = false
     )
+    
+    val posIp: StateFlow<String?> = configRepository.posIp.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+    
     val connectionStatus: StateFlow<ConnectionStatus> = webSocketService.connectionStatus
     val displayDetails: StateFlow<CustomerDisplayDetails?> = webSocketService.displayDetails
+    val serverRunning: StateFlow<Boolean> = webSocketServer.isRunning
+    val connectedClients: StateFlow<Int> = webSocketServer.connectedClients
     
     init {
-        // Auto-connect to localhost for same-device setup
-        // This allows POS and CFD to run on the same tablet
+        // Start WebSocket server on port 8080 so POS can connect to CFD
+        webSocketServer.start()
+        android.util.Log.d("DisplayViewModel", "WebSocket server started on port 8080")
+        
+        // Set default POS IP if none is configured
         viewModelScope.launch {
-            demoMode.collect { enabled ->
-                if (enabled) {
-                    webSocketService.disconnect()
-                    startDemoMode()
-                } else {
-                    stopDemoMode()
-                    // Auto-connect to localhost when demo mode is disabled
-                    connectToLocalhost()
-                }
+            val currentIp = posIp.value
+            if (currentIp.isNullOrBlank()) {
+                savePosIp("192.168.18.90")
             }
         }
         
-        // Initial connection attempt to localhost
+        // Only connect when demo mode is off and POS IP is configured
         viewModelScope.launch {
-            if (!demoMode.value) {
-                connectToLocalhost()
-            }
+            combine(demoMode, posIp) { demo, ip -> demo to ip }
+                .collect { (enabled, ip) ->
+                    if (enabled) {
+                        webSocketService.disconnect()
+                        startDemoMode()
+                    } else {
+                        stopDemoMode()
+                        // Only connect if POS IP is configured
+                        ip?.takeIf { it.isNotBlank() }?.let { configuredIp ->
+                            connectToPos(configuredIp)
+                        }
+                    }
+                }
         }
     }
     
     /**
-     * Connect to localhost (127.0.0.1) for same-device setup
-     * This is the recommended approach when POS and CFD run on the same tablet
+     * Connect to POS at the specified IP address
      */
-    private fun connectToLocalhost() {
-        android.util.Log.d("DisplayViewModel", "Connecting to localhost...")
-        webSocketService.connect("127.0.0.1")
+    private fun connectToPos(ip: String) {
+        android.util.Log.d("DisplayViewModel", "Connecting to POS at $ip...")
+        webSocketService.connect(ip)
     }
     
     /**
-     * Force reconnect to localhost (useful for debugging)
+     * Force reconnect to the configured POS IP
      */
     fun reconnect() {
-        android.util.Log.d("DisplayViewModel", "Force reconnecting...")
+        val currentIp = posIp.value
+        if (currentIp.isNullOrBlank()) {
+            android.util.Log.w("DisplayViewModel", "Cannot reconnect: no POS IP configured")
+            return
+        }
+        android.util.Log.d("DisplayViewModel", "Force reconnecting to $currentIp...")
         webSocketService.disconnect()
         viewModelScope.launch {
             delay(500)
-            connectToLocalhost()
+            connectToPos(currentIp)
         }
     }
     
     /**
-     * Connect to a specific IP address
-     * Use this for remote POS connections or custom IP setup
+     * Save POS IP and connect
      */
-    fun connect(ip: String) {
-        webSocketService.connect(ip)
+    fun savePosIp(ip: String) {
+        viewModelScope.launch {
+            configRepository.savePosIp(ip)
+            // Connection will happen automatically via the combine flow
+        }
     }
     
     fun disconnect() {
@@ -150,6 +180,7 @@ class DisplayViewModel(application: Application) : AndroidViewModel(application)
     override fun onCleared() {
         super.onCleared()
         webSocketService.disconnect()
+        webSocketServer.stop()
         demoJob?.cancel()
     }
 }

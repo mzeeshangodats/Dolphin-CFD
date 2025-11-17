@@ -3,37 +3,32 @@ package com.retail.dolphincfd.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.retail.dolphincfd.R
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.retail.dolphincfd.data.ConnectionStatus
 import com.retail.dolphincfd.data.CustomerDisplayDetails
 import com.retail.dolphincfd.data.DisplayStatus
+import com.retail.dolphincfd.ui.theme.DolphinCFDTheme
 import com.retail.dolphincfd.ui.viewmodel.DisplayViewModel
-import com.retail.dolphincfd.util.NetworkUtils
+import com.retail.dolphincfd.ui.viewmodel.SplashViewModel
 
 @Composable
 fun MainDisplayScreen(
-    viewModel: DisplayViewModel
+    viewModel: DisplayViewModel,
+    splashViewModel: SplashViewModel = viewModel()
 ) {
-    val deviceIp = remember { NetworkUtils.getLocalIpAddress() }
     val connectionStatus by viewModel.connectionStatus.collectAsState()
     val displayDetails by viewModel.displayDetails.collectAsState()
     val demoMode by viewModel.demoMode.collectAsState()
@@ -98,119 +93,42 @@ fun MainDisplayScreen(
             if (details != null) {
                 // Show actual display screens when data is received
                 when (DisplayStatus.valueOf(details.status)) {
-                    DisplayStatus.WELCOME_SCREEN -> WelcomeScreen(details)
+                    DisplayStatus.WELCOME_SCREEN -> WelcomeScreen(details, splashViewModel)
                     DisplayStatus.CHECKOUT_SCREEN -> CheckoutScreen(details)
                     DisplayStatus.CARD_APPROVED_SCREEN -> CardStatusScreen(DisplayStatus.CARD_APPROVED_SCREEN)
                     DisplayStatus.CARD_DECLINED_SCREEN -> CardStatusScreen(DisplayStatus.CARD_DECLINED_SCREEN)
                     DisplayStatus.THANK_YOU_SCREEN -> ThankYouScreen(details)
                 }
             } else {
-                // Show status screen when no data received yet
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(32.dp)
-                    ) {
-                        // Show different message based on connection status
-                        val statusMessage = when (connectionStatus) {
-                            ConnectionStatus.CONNECTED -> "Connected! Waiting for POS data..."
-                            ConnectionStatus.CONNECTING -> "Connecting to POS..."
-                            ConnectionStatus.FAILED -> "Connection failed. Retrying..."
-                            ConnectionStatus.DISCONNECTED -> "Waiting for POS connection..."
-                        }
-
-                        Text(
-                            text = statusMessage,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = when (connectionStatus) {
-                                ConnectionStatus.CONNECTED -> colorResource(id = R.color.color_primary)
-                                ConnectionStatus.FAILED -> MaterialTheme.colorScheme.error
-                                else -> MaterialTheme.colorScheme.onSurface
-                            }
-                        )
-
-                        if (!demoMode) {
-                            Spacer(modifier = Modifier.padding(24.dp))
-                            Card(
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Connection Status",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = colorResource(id = R.color.color_primary)
-                                    )
-                                    Spacer(modifier = Modifier.padding(8.dp))
-                                    Text(
-                                        text = "Endpoint: 127.0.0.1:8080",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-//                                    Text(
-//                                        text = "Path: /customer-display",
-//                                        style = MaterialTheme.typography.bodyMedium,
-//                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-//                                    )
-                                    Spacer(modifier = Modifier.padding(8.dp))
-                                    Text(
-                                        text = when (connectionStatus) {
-                                            ConnectionStatus.CONNECTED -> "✓ WebSocket Connected"
-                                            ConnectionStatus.CONNECTING -> "⟳ Connecting..."
-                                            ConnectionStatus.FAILED -> "✗ Connection Failed"
-                                            else -> "○ Disconnected"
-                                        },
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = when (connectionStatus) {
-                                            ConnectionStatus.CONNECTED -> colorResource(id = R.color.color_primary)
-                                            ConnectionStatus.FAILED -> MaterialTheme.colorScheme.error
-                                            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                        }
-                                    )
-                                    if (connectionStatus == ConnectionStatus.CONNECTED) {
-                                        Spacer(modifier = Modifier.padding(8.dp))
-                                        Text(
-                                            text = "Make sure Customer Display is enabled in POS",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.padding(16.dp))
-                                    Button(
-                                        onClick = { viewModel.reconnect() },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colorResource(id = R.color.color_primary)
-                                        )
-                                    ) {
-                                        Text(text = "Reconnect")
-                                    }
-                                    if (deviceIp != null) {
-                                        Spacer(modifier = Modifier.padding(16.dp))
-                                        HorizontalDivider()
-                                        Spacer(modifier = Modifier.padding(8.dp))
-                                        Text(
-                                            text = "Device IP: $deviceIp",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                        )
-                                        Text(
-                                            text = "For remote connection, use this IP",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                // Show WelcomeScreen when no data received yet
+                WelcomeScreen(
+                    details = CustomerDisplayDetails(
+                        status = DisplayStatus.WELCOME_SCREEN.name
+                    ),
+                    viewModel = splashViewModel
+                )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, device = "spec:width=1920px,height=1080px,dpi=240")
+@Composable
+private fun MainDisplayScreenPreview() {
+    DolphinCFDTheme {
+        // Preview with sample data
+        val sampleDetails = CustomerDisplayDetails(
+            cartItems = listOf(
+                com.retail.dolphincfd.data.CartItem("Coffee", 2, 4.50, 9.00),
+                com.retail.dolphincfd.data.CartItem("Sandwich", 1, 8.99, 8.99)
+            ),
+            subtotal = 17.99,
+            tax = 1.44,
+            discount = 0.0,
+            total = 19.43,
+            status = DisplayStatus.CHECKOUT_SCREEN.name
+        )
+        CheckoutScreen(sampleDetails)
     }
 }
 
