@@ -94,7 +94,7 @@ fun MainDisplayScreen(
                 // Show actual display screens when data is received
                 when (DisplayStatus.valueOf(details.status)) {
                     DisplayStatus.WELCOME_SCREEN -> WelcomeScreen(details, splashViewModel)
-                    DisplayStatus.CHECKOUT_SCREEN -> CheckoutScreen(details)
+                    DisplayStatus.CHECKOUT_SCREEN -> CheckoutScreen(details, splashViewModel)
                     DisplayStatus.CARD_APPROVED_SCREEN -> CardStatusScreen(DisplayStatus.CARD_APPROVED_SCREEN)
                     DisplayStatus.CARD_DECLINED_SCREEN -> CardStatusScreen(DisplayStatus.CARD_DECLINED_SCREEN)
                     DisplayStatus.THANK_YOU_SCREEN -> ThankYouScreen(details)

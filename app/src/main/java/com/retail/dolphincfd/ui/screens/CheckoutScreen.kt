@@ -22,6 +22,10 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,12 +45,38 @@ import com.retail.dolphincfd.data.CustomerDisplayDetails
 import com.retail.dolphincfd.data.CustomerInfo
 import com.retail.dolphincfd.data.DisplayStatus
 import com.retail.dolphincfd.ui.theme.DolphinCFDTheme
+import com.retail.dolphincfd.ui.viewmodel.SplashViewModel
 import java.text.NumberFormat
 import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.Date
 
 @Composable
-fun CheckoutScreen(details: CustomerDisplayDetails) {
+fun CheckoutScreen(
+    details: CustomerDisplayDetails,
+    splashViewModel: SplashViewModel? = null
+) {
     val currencyFormat = NumberFormat.getCurrencyInstance(Locale.US)
+
+    val currentTime = if (splashViewModel != null) {
+        val time by splashViewModel.currentTime.collectAsState()
+        time
+    } else {
+        remember {
+            val timeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
+            mutableStateOf(timeFormat.format(Date()))
+        }.value
+    }
+
+    val currentDate = if (splashViewModel != null) {
+        val date by splashViewModel.currentDate.collectAsState()
+        date
+    } else {
+        remember {
+            val dateFormat = SimpleDateFormat("EEEE, dd MMM yyyy", Locale.getDefault())
+            mutableStateOf(dateFormat.format(Date()))
+        }.value
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Background Image covering entire screen
@@ -56,6 +86,36 @@ fun CheckoutScreen(details: CustomerDisplayDetails) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
+
+        // Left Section - Time and Date
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(0.65f) // Takes up the remaining space on the left
+                .padding(48.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = currentTime,
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 80.sp),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = currentDate,
+                    fontSize = 20.sp,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
 
         // Right Section - Checkout Summary (white cart box)
         Box(
