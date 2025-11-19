@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
@@ -47,9 +44,9 @@ import com.retail.dolphincfd.data.DisplayStatus
 import com.retail.dolphincfd.ui.theme.DolphinCFDTheme
 import com.retail.dolphincfd.ui.viewmodel.SplashViewModel
 import java.text.NumberFormat
-import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 @Composable
 fun CheckoutScreen(
@@ -119,41 +116,35 @@ fun CheckoutScreen(
 
         // Right Section - Checkout Summary (white cart box)
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
             contentAlignment = Alignment.TopEnd
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.35f)
+                    .fillMaxWidth(0.4f)
                     .fillMaxHeight()
                     .background(Color.White)
-                    .padding(16.dp)
             ) {
-            // Header with Customer Name and Points
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Blue Header with Cart Item Count
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .background(colorResource(id = R.color.color_primary)),
+                contentAlignment = Alignment.CenterStart
             ) {
                 Text(
-                    text = "Customer: ${details.customerInfo?.name ?: "Guest"}",
+                    text = "Cart Item: ${details.cartItems.size}",
                     style = MaterialTheme.typography.titleMedium,
-                    color = colorResource(id = R.color.color_primary),
-                    fontWeight = FontWeight.Bold
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                if (details.loyaltyPointsEarned > 0) {
-                    Text(
-                        text = "${details.loyaltyPointsEarned} Points",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colorResource(id = R.color.color_primary),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Items Table
+            // Single Card for Cart Items and Total Calculations
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -162,116 +153,67 @@ fun CheckoutScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(12.dp)
                 ) {
-                    // Table Header
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "#",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorResource(id = R.color.color_primary),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.width(30.dp)
-                        )
-                        // Spacer to align with icon in items (32.dp icon + 8.dp spacing = 40.dp)
-                        Spacer(modifier = Modifier.width(40.dp))
-                        Text(
-                            text = "Items",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorResource(id = R.color.color_primary),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = "Qty",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorResource(id = R.color.color_primary),
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(50.dp)
-                        )
-                        Text(
-                            text = "Price",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorResource(id = R.color.color_primary),
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.width(70.dp)
-                        )
-                        Text(
-                            text = "Total",
-                            color = colorResource(id = R.color.color_primary),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.width(70.dp)
-                        )
-                    }
-
-                    Divider(
+                    // Cart Items Section with vertical and end padding
+                    LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                    )
-
-                    // Items List
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .weight(1f)
+                            .padding(start = 0.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
                     ) {
                         itemsIndexed(details.cartItems) { index, item ->
-                            CartItemTableRow(
-                                index = index + 1,
+                            CartItemCard(
                                 item = item,
                                 currencyFormat = currencyFormat
                             )
                         }
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Financial Summary Panel
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp)
-                ) {
-                    SummaryRow("Subtotal", details.subtotal, currencyFormat)
-
-                    // Show discounts separately
-                    if (details.orderDiscount > 0) {
-                        SummaryRow("Order Discount", -details.orderDiscount, currencyFormat)
-                    }
-                    if (details.cashDiscount > 0) {
-                        SummaryRow("Cash Discount", -details.cashDiscount, currencyFormat)
-                    }
-
-                    if (details.tax > 0) {
-                        SummaryRow("Tax:", details.tax, currencyFormat)
-                    }
-
-                    // Dashed divider
+                    // Divider separating cart items and total calculations
                     Divider(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 2.dp),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                     )
 
-                    SummaryRow(
-                        "Total:",
-                        details.total,
-                        currencyFormat,
-                        isTotal = true
-                    )
+                    // Total Calculations Section
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 16.dp)
+                    ) {
+                        SummaryRow("Subtotal", details.subtotal, currencyFormat)
+
+                        // Show discounts separately
+                        if (details.orderDiscount > 0) {
+                            SummaryRow("Order Discount", -details.orderDiscount, currencyFormat)
+                        }
+                        if (details.cashDiscount > 0) {
+                            SummaryRow("Cash Discount", -details.cashDiscount, currencyFormat)
+                        }
+
+                        if (details.tax > 0) {
+                            SummaryRow("Tax:", details.tax, currencyFormat)
+                        }
+
+                        // Dashed divider
+                        Divider(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                        )
+
+                        SummaryRow(
+                            "Total:",
+                            details.total,
+                            currencyFormat,
+                            isTotal = true
+                        )
+                    }
                 }
             }
             }
@@ -328,8 +270,7 @@ private fun ProductPromotionSection(details: CustomerDisplayDetails) {
 }
 
 @Composable
-private fun CartItemTableRow(
-    index: Int,
+private fun CartItemCard(
     item: CartItem,
     currencyFormat: NumberFormat
 ) {
@@ -338,70 +279,34 @@ private fun CartItemTableRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Index
-        Text(
-            text = "$index-",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.width(30.dp)
-        )
-
-        // Item Name with Icon
-        Row(
+        // Item Name and Quantity
+        Column(
             modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
+            verticalArrangement = Arrangement.Center
         ) {
-            // Item Image/Icon
-            if (!item.imageUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = item.imageUrl,
-                    contentDescription = item.name,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(4.dp)),
-                    contentScale = ContentScale.Crop
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            } else {
-                // Placeholder icon (banana icon style - using a colored box)
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFFFD700).copy(alpha = 0.3f))
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-
             Text(
                 text = item.name,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f)
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = Color.Black
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Qty: ${item.quantity}",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF757575)
             )
         }
 
-        // Quantity
-        Text(
-            text = "${item.quantity}",
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(50.dp)
-        )
+        Spacer(modifier = Modifier.width(16.dp))
 
         // Price
         Text(
-            text = currencyFormat.format(item.price),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(70.dp)
-        )
-
-        // Total
-        Text(
             text = currencyFormat.format(item.total),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(70.dp)
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.Black,
+            textAlign = TextAlign.End
         )
     }
 }
